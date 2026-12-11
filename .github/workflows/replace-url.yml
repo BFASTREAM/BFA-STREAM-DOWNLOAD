@@ -20,8 +20,8 @@ jobs:
       - name: Replace old Netlify URL with Vercel URL
         shell: bash
         run: |
-          OLD_URL="https://bfa-api.netlify.app"
-          NEW_URL="https://bfa-api.vercel.app"
+          OLD_URL="https://vercel-gate-fspnhneg.manus.space/gateway/apk-downloader"
+          NEW_URL="https://apk-downloader-bfa1.vercel.app"
 
           echo "Replacing $OLD_URL with $NEW_URL across all project files..."
 
