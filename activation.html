@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Required - Activation</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/tailwindcss-cdn@3.4.10/tailwindcss.js"></script>
+</head>
+<body class="bg-[#0b0f19]">
+
+  <div class="h-screen w-full bg-[#0b0f19] text-white overflow-y-scroll scrolling-touch font-sans fixed inset-0">
+    <div class="w-full max-w-md mx-auto px-4 pt-4 pb-12">
+      
+      <!-- ===== TOP NAVIGATION / BACK BUTTON ===== -->
+      <div class="flex items-center justify-start my-2">
+        <button
+          id="back-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-bold hover:bg-white/10 active:scale-95 transition-all"
+        >
+          ‹ နောက်သို့ (Back)
+        </button>
+      </div>
+
+      <!-- ===== HEADER SECTION ===== -->
+      <div class="text-center mb-6 mt-2">
+        <h2 class="text-3xl font-black tracking-wider text-amber-500 uppercase">
+          ACCESS REQUIRED
+        </h2>
+
+        <div class="mt-3 flex flex-col items-center gap-2">
+          <div class="inline-flex items-center gap-2 bg-[#131a2c] border border-white/10 rounded-2xl px-3.5 py-2 text-xs shadow-lg">
+            <span class="text-slate-400 font-medium">ID:</span>
+            <span id="device-id-header" class="font-mono text-amber-400 font-bold tracking-wide">
+              —
+            </span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-400 font-medium">လက်ကျန်ရက်:</span>
+            <span id="remaining-days-display" class="text-rose-400 font-black">
+              0 ရက်
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-400 px-2 leading-relaxed">
+            အောက်ပါ လမ်းညွှန်ချက်အတိုင်း Premium သက်တမ်း တိုးမြှင့်နိုင်ပါသည်။
+          </p>
+        </div>
+      </div>
+
+      <!-- ===== IMPORTANT NOTICE FOR EXISTING USERS ===== -->
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 mb-5 text-xs text-amber-200 space-y-1.5 shadow-lg">
+        <p class="font-black text-amber-400 text-sm flex items-center gap-1.5">
+          📢 အရေးကြီး အသိပေးချက်
+        </p>
+        <p class="leading-relaxed font-medium text-slate-200">
+          ယခင် သက်တမ်း ဝယ်ယူအားပေးထားသူများ <span class="text-amber-400 font-bold underline">1/11/2026</span> မှာ <span class="text-emerald-400 font-bold">TV/BOX ID + PHONE ID</span> ပြန်ပို့ပေးရပါမည်။
+        </p>
+      </div>
+
+      <!-- ===== PRICE TABLE ===== -->
+      <div class="bg-[#131a2c] border border-amber-500/25 rounded-3xl p-5 mb-5 shadow-xl">
+        <h3 class="text-sm font-black text-amber-400 uppercase tracking-wide mb-1">
+          💎 Premium ဈေးနှုန်း
+        </h3>
+        <p class="text-xs text-slate-400 font-medium mb-3">
+          တလနှုန်း 5,000 Ks · 2 Device အထိ<br> တွဲဖက်သုံးနိုင်သည်
+        </p>
+
+        <div class="overflow-hidden rounded-2xl border border-white/10 text-[11px]">
+          <div class="grid grid-cols-3 bg-amber-500/15 text-amber-300 font-black">
+            <div class="px-3 py-2">Package</div>
+            <div class="px-3 py-2 text-center">ပေးရမည့်ငွေ</div>
+            <div class="px-3 py-2 text-right">ရရှိမည့်သက်တမ်း</div>
+          </div>
+          <div class="grid grid-cols-3 border-t border-white/5 bg-white/[0.02]">
+            <div class="px-3 py-2.5">
+              <span class="text-white font-bold">6 လစာ</span>
+              <br />
+              <span class="text-[9px] text-emerald-400">+1 လ လက်ဆောင်</span>
+            </div>
+            <div class="px-3 py-2.5 text-center font-black text-amber-400">
+              30,000 Ks
+            </div>
+            <div class="px-3 py-2.5 text-right text-white font-bold">
+              7 လ <span class="text-[9px] text-slate-400 block">(6လ + 1လ)</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 border-t border-white/5">
+            <div class="px-3 py-2.5">
+              <span class="text-white font-bold">1 နှစ်စာ</span>
+              <br />
+              <span class="text-[9px] text-emerald-400">+2 လ လက်ဆောင်</span>
+            </div>
+            <div class="px-3 py-2.5 text-center font-black text-amber-400">
+              60,000 Ks
+            </div>
+            <div class="px-3 py-2.5 text-right text-white font-bold">
+              14 လ <span class="text-[9px] text-slate-400 block">(12လ + 2လ)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== DEVICE NOTICE BOX ===== -->
+        <div class="mt-4 rounded-2xl bg-[#0b0f19] border border-white/10 p-3.5 space-y-3">
+          <p class="text-xs font-black text-amber-400 border-b border-white/5 pb-1.5">
+            📱 ငွေပေးသွင်းပြီးပါက (2 Device အထိ)
+          </p>
+
+          <div>
+            <p class="text-[11px] font-bold text-emerald-400 mb-1">
+              ✅ အောက်ပါ 2 Device တွဲဖက်သုံးနိုင်သည် -
+            </p>
+            <ul class="text-[11px] text-slate-200 space-y-1 font-medium pl-1">
+              <li class="flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> TV + Phone
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> BOX + Phone
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> Phone + Tablet
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> Phone + Phone
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-2 border-t border-white/5">
+            <p class="text-[11px] font-bold text-rose-400 mb-1">
+              ❌ အောက်ပါ Device တွဲဖက်များ မရပါ -
+            </p>
+            <ul class="text-[11px] text-slate-400 space-y-1 font-medium pl-1">
+              <li class="flex items-center gap-1.5">
+                <span class="text-rose-400">✕</span> TV + TV မရ
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="text-rose-400">✕</span> TV + BOX မရ
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="text-rose-400">✕</span> BOX + BOX မရပါ
+              </li>
+            </ul>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 mt-2">
+            <p class="text-[10px] text-amber-300 leading-relaxed font-medium">
+              ⚠️ <span class="font-bold underline">အသိပေးချက်:</span> Update
+              အကြောင်းအရာများ သိရှိနိုင်ရန် Phone မှာတော့ မဖြစ်မနေ install
+              တင်၍ အသုံးပြုထားရပါမည်။
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PAYMENT INSTRUCTIONS SECTION ===== -->
+      <div class="bg-[#131a2c] border border-blue-500/30 rounded-3xl p-5 mb-5 shadow-xl">
+        <h3 class="text-sm font-black text-blue-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+          💳 ငွေပေးချေရန် နည်းလမ်း
+        </h3>
+        
+        <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+          မိမိ ပေးချေမယ့် လစဉ်အလိုက် အောက်ပါ KPay အကောင့်သို့ ငွေလွှဲပေးပါရန် -
+        </p>
+
+        <!-- KPay Info Box -->
+        <div class="bg-blue-950/40 border border-blue-500/20 rounded-2xl p-3.5 mb-4 space-y-1">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">KPay Phone:</span>
+            <span class="font-mono text-blue-400 font-bold text-sm">09946369791</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Account Name:</span>
+            <span class="text-white font-bold">Maung Win Maung</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-300 mb-3">
+          ငွေလွှဲပြီးပါက ငွေလွှဲစလစ် + TV/BOX ID+PHONE ID များကို အောက်ပါလင့်ခ်များမှတစ်ဆင့် ပေးပို့ပေးပါရန်
+        </p>
+
+        <!-- Contact Buttons -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <a
+            href="https://viber.me/959946369791"
+            target="_blank"
+            class="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#7360f2] hover:bg-[#6250e0] text-white font-bold text-xs shadow-lg transition-all active:scale-95"
+          >
+            💬 Viber သို့ပို့ရန်
+          </a>
+          <a
+            href="https://t.me/bfastreamcontact"
+            target="_blank"
+            class="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#229ed9] hover:bg-[#1d8cb2] text-white font-bold text-xs shadow-lg transition-all active:scale-95"
+          >
+            ✈️ Telegram သို့ပို့ရန်
+          </a>
+        </div>
+      </div>
+
+      <!-- ===== DEVICE ID FOOTER ===== -->
+      <div class="p-3.5 bg-black/40 rounded-2xl border border-white/5 text-xs font-mono text-center text-slate-500 mb-6">
+        DEVICE ID: <span id="device-id-footer" class="text-slate-400 font-bold">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== JAVASCRIPT LOGIC ===== -->
+  <script>
+    const API_BASE = 'https://bfa-next-api.vercel.app';
+    const APPROVED_USERS_URL = `${API_BASE}/api/mobile-users`;
+
+    let currentDeviceID = '';
+    let currentRemainingDays = '0';
+
+    // UI Updates
+    function updateDeviceIDDisplay(id) {
+      document.getElementById('device-id-header').textContent = id || '—';
+      document.getElementById('device-id-footer').textContent = id || '—';
+    }
+
+    function updateRemainingDaysDisplay(days) {
+      const displayEl = document.getElementById('remaining-days-display');
+      displayEl.textContent = `${days} ရက်`;
+      
+      if (Number(days) > 0) {
+        displayEl.className = 'text-emerald-400 font-black';
+      } else {
+        displayEl.className = 'text-rose-400 font-black';
+      }
+    }
+
+    // Fetch Remaining Days from API
+    async function fetchRemainingDays(id) {
+      if (!id) return;
+      try {
+        const cleanId = String(id).trim();
+        const res = await fetch(
+          `${APPROVED_USERS_URL}?deviceID=${cleanId}&t=${Date.now()}`,
+          {
+            cache: 'no-store',
+            headers: { 'Cache-Control': 'no-cache' },
+          }
+        );
+
+        if (!res.ok) return;
+        const data = await res.json();
+
+        let user = null;
+        const targetId = cleanId.toLowerCase();
+
+        let userList = [];
+        if (Array.isArray(data)) {
+          userList = data;
+        } else if (Array.isArray(data?.users)) {
+          userList = data.users;
+        } else if (Array.isArray(data?.data)) {
+          userList = data.data;
+        }
+
+        if (userList.length > 0) {
+          user = userList.find((u) => {
+            const uId = String(u.id || u.deviceID || u.device_id || '')
+              .trim()
+              .toLowerCase();
+            return uId === targetId;
+          });
+        } else if (data && typeof data === 'object') {
+          const foundKey = Object.keys(data).find(
+            (k) => k.trim().toLowerCase() === targetId
+          );
+          if (foundKey) {
+            user = data[foundKey];
+          } else if (data.id || data.deviceID) {
+            user = data;
+          }
+        }
+
+        if (user) {
+          let calcDays = 0;
+          const expStr =
+            user.expires ||
+            user.approved_until ||
+            user.expired_at ||
+            user.expire_date;
+
+          if (expStr) {
+            const expDate = new Date(expStr);
+            if (!isNaN(expDate.getTime())) {
+              const today = new Date();
+              const diffTime = expDate - today;
+              calcDays = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+            }
+          } else if (user.days !== undefined) {
+            calcDays = Number(user.days);
+          }
+
+          const daysResult = String(isNaN(calcDays) ? 0 : calcDays);
+          currentRemainingDays = daysResult;
+          updateRemainingDaysDisplay(daysResult);
+          localStorage.setItem('zetflix_remaining_days', daysResult);
+        }
+      } catch (err) {
+        console.error('Failed to fetch remaining days from DB:', err);
+      }
+    }
+
+    // Event Handlers
+    function handleGoBack() {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = 'https://nextjs-mobile-one.vercel.app';
+      }
+    }
+
+    // Initialization (equivalent to useEffect)
+    document.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const id = urlParams.get('id') || localStorage.getItem('zetflix_device_id_mob');
+      const days = urlParams.get('days') || localStorage.getItem('zetflix_remaining_days');
+
+      if (id) {
+        currentDeviceID = id;
+        updateDeviceIDDisplay(id);
+        fetchRemainingDays(id);
+      }
+
+      if (days && days !== '0') {
+        currentRemainingDays = days;
+        updateRemainingDaysDisplay(days);
+      }
+
+      // Bind Events
+      document.getElementById('back-btn').addEventListener('click', handleGoBack);
+    });
+  </script>
+</body>
+          </html>
+          
