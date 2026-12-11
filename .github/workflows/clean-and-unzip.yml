@@ -25,10 +25,10 @@ jobs:
           shopt -s extglob
           rm -rf !(.github|*.yml|*.yaml|*.zip)
 
-      - name: Unzip bfa-next-api-main.zip
+      - name: Unzip BFA-STREAM-APK-DOWNLOADER-main.zip
         shell: bash
         run: |
-          ZIP_NAME="bfa-next-api-main.zip"
+          ZIP_NAME="BFA-STREAM-APK-DOWNLOADER-main.zip"
 
           if [ ! -f "$ZIP_NAME" ]; then
             echo "Error: $ZIP_NAME not found in repository root"
@@ -62,7 +62,7 @@ jobs:
           done
 
           rm -rf extracted
-          rm -f "bfa-next-api-main.zip"
+          rm -f "BFA-STREAM-APK-DOWNLOADER-main.zip"
 
       - name: Commit and Push Changes
         shell: bash
@@ -72,7 +72,7 @@ jobs:
 
           git add .
 
-          git commit -m "Unzip bfa-next-api-main project to root" \
+          git commit -m "Unzip BFA-STREAM-APK-DOWNLOADER-main project to root" \
             || echo "No changes to commit"
 
           git push
