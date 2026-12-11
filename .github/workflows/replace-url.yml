@@ -1,7 +1,10 @@
-name: Replace Gateway URL
+name: Replace API URL to Vercel
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -11,18 +14,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Run URL replacement script
+      - name: Replace old Netlify URL with Vercel URL
+        shell: bash
         run: |
-          chmod +x ./replace-url.sh
-          ./replace-url.sh
+          OLD_URL="https://bfa-api.netlify.app"
+          NEW_URL="https://bfa-api.vercel.app"
 
-      - name: Commit and push changes
+          echo "Replacing $OLD_URL with $NEW_URL across all project files..."
+
+          find . -type f \
+            -not -path '*/.git/*' \
+            -not -path '*/.github/*' \
+            -exec sed -i "s|$OLD_URL|$NEW_URL|g" {} +
+
+      - name: Commit and Push Changes
+        shell: bash
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add .
-          git diff --staged --quiet || (git commit -m "chore: replace apk-downloader gateway URL" && git push)
-          
+
+          git commit -m "Update API URL from Netlify to Vercel" || echo "No changes to commit"
+
+          git push
