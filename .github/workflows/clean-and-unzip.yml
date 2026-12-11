@@ -1,0 +1,79 @@
+name: Clean Directory and Unzip Project
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Delete existing files except workflow and zip
+        shell: bash
+        run: |
+          echo "Deleting old files..."
+
+          shopt -s extglob
+          rm -rf !(.github|*.yml|*.yaml|*.zip)
+
+      - name: Unzip bfa-next-api-main.zip
+        shell: bash
+        run: |
+          ZIP_NAME="bfa-next-api-main.zip"
+
+          if [ ! -f "$ZIP_NAME" ]; then
+            echo "Error: $ZIP_NAME not found in repository root"
+            exit 1
+          fi
+
+          echo "Unzipping $ZIP_NAME..."
+          unzip -o "$ZIP_NAME" -d extracted
+
+      - name: Move extracted files to project root
+        shell: bash
+        run: |
+          shopt -s dotglob nullglob
+
+          items=(extracted/*)
+
+          # Zip ထဲတွင် folder တစ်ခုတည်းပါလျှင် folder contents ကို root သို့ရွှေ့မည်
+          if [ "${#items[@]}" -eq 1 ] && [ -d "${items[0]}" ]; then
+            SOURCE_DIR="${items[0]}"
+          else
+            SOURCE_DIR="extracted"
+          fi
+
+          for item in "$SOURCE_DIR"/*; do
+            name="$(basename "$item")"
+
+            # Existing Git metadata နှင့် workflow directory ကို မ overwrite လုပ်ရန်
+            if [ "$name" != ".git" ] && [ "$name" != ".github" ]; then
+              cp -rf "$item" .
+            fi
+          done
+
+          rm -rf extracted
+          rm -f "bfa-next-api-main.zip"
+
+      - name: Commit and Push Changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add .
+
+          git commit -m "Unzip bfa-next-api-main project to root" \
+            || echo "No changes to commit"
+
+          git push
+          
