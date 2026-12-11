@@ -1,0 +1,34 @@
+name: Replace Gateway URL
+
+on:
+  workflow_dispatch: # GitHub Actions tab မှ ကိုယ်တိုင် Run နှိပ်ရန်
+  # push:
+  #   branches: [ main ] # push လုပ်တိုင်း အလိုအလျောက် run စေချင်လျှင် comment ဖြုတ်ပါ
+
+permissions:
+  contents: write
+
+jobs:
+  replace-url:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find and replace URL across project files
+        run: |
+          OLD_URL="https://vercel-gate-fspnhneg.manus.space/gateway/apk-downloader"
+          NEW_URL="https://apk-downloader-bfa1.vercel.app/"
+
+          # .git ဖိုလ်ဒါမှလွဲ၍ ကျန်ဖိုင်အားလုံးတွင် URL ရှာပြီး အစားထိုးမည်
+          find . -type f -not -path '*/.git/*' -exec sed -i "s|${OLD_URL}|${NEW_URL}|g" {} +
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add .
+          # အပြောင်းအလဲရှိမှသာ commit နှင့် push ပြုလုပ်မည်
+          git diff --staged --quiet || (git commit -m "chore: replace apk-downloader gateway URL" && git push)
+          
