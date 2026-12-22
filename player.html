@@ -6,251 +6,190 @@
     <title>Artplayer Stream for Android TV</title>
     <style>
         html, body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            background-color: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            width: 100%; height: 100%; margin: 0; padding: 0;
+            background: #000; overflow: hidden;
         }
-
-        /* TV Screen အတွက် Full Viewport အပြည့်ယူခြင်း */
-        .player-container {
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+        .player-container { width: 100vw; height: 100vh; }
+        .artplayer-app { width: 100%; height: 100%; position: relative; outline: none; }
+        .artplayer-app video { object-fit: contain !important; }
+        .video-overlays {
+            position: absolute; z-index: 30; pointer-events: none; overflow: hidden;
         }
-
-        .artplayer-app {
-            width: 100vw;
-            height: 100vh;
-            position: relative;
-            outline: none; /* Focus border ကို ဖျောက်ရန် */
-        }
-
-        /* ညာဘက်အပေါ်ဒေါင့် Logo */
         .player-logo {
-            color: #ffffff;
-            font-family: sans-serif;
-            font-size: 14px;
-            font-weight: bold;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 6px 12px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
-            letter-spacing: 0.5px;
+            position: absolute; top: 12px; right: 12px;
+            color: #fff; font: bold 14px sans-serif;
+            background: rgba(0,0,0,.72); padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,.4); border-radius: 4px;
+            text-shadow: 1px 1px 2px #000;
         }
-
         .apk-download-button {
-            display: inline-block;
-            color: #fff;
-            background: #e60023;
-            font-family: sans-serif;
-            font-size: 16px;
-            font-weight: bold;
-            text-decoration: none;
-            padding: 12px 18px;
-            border: 2px solid #fff;
-            border-radius: 8px;
-            box-shadow: 0 0 14px rgba(255, 0, 64, 0.9);
+            position: absolute; top: 12px; left: 12px;
+            display: inline-block; pointer-events: auto;
+            color: #fff; background: #e60023; font: bold 16px sans-serif;
+            text-decoration: none; padding: 10px 15px;
+            border: 2px solid #fff; border-radius: 8px;
+            box-shadow: 0 0 14px rgba(255,0,64,.9);
             animation: apk-button-flash 1s infinite alternate;
         }
-
-        .apk-download-button:focus {
-            outline: 3px solid #fff;
-            outline-offset: 3px;
-        }
-
+        .apk-download-button:focus { outline: 3px solid #fff; outline-offset: 3px; }
         @keyframes apk-button-flash {
-            from {
-                background-color: #e60023;
-                box-shadow: 0 0 10px rgba(255, 0, 64, 0.8);
-            }
-            to {
-                background-color: #ff8c00;
-                box-shadow: 0 0 22px rgba(255, 220, 0, 1);
-            }
+            from { background-color: #e60023; box-shadow: 0 0 10px rgba(255,0,64,.8); }
+            to { background-color: #ff8c00; box-shadow: 0 0 22px rgba(255,220,0,1); }
         }
-
-        /* Marquee Box */
         .marquee-box {
-            width: 100%;
-            overflow: hidden;
-            background: rgba(0, 0, 0, 0.65);
-            padding: 4px 0;
+            position: absolute; right: 0; bottom: 0; left: 0;
+            overflow: hidden; background: rgba(0,0,0,.65); padding: 4px 0;
         }
-
-        /* Performance Optimized Running Text */
         .marquee-text {
-            display: inline-block;
-            white-space: nowrap;
-            color: #00ffcc;
-            font-family: sans-serif;
-            font-size: 14px;
-            font-weight: 500;
-            will-change: transform;
+            display: inline-block; white-space: nowrap; color: #00ffcc;
+            font: 500 14px sans-serif; will-change: transform;
             animation: marquee-bounce 12s linear infinite alternate;
         }
-
         @keyframes marquee-bounce {
-            0% {
-                transform: translateX(-100%);
-            }
-            100% {
-                transform: translateX(100%);
-            }
+            from { transform: translateX(-100%); }
+            to { transform: translateX(100%); }
+        }
+        .player-error {
+            position: absolute; z-index: 40; left: 50%; top: 50%;
+            transform: translate(-50%,-50%); max-width: 85%;
+            padding: 12px 16px; border-radius: 6px;
+            color: #fff; background: rgba(120,0,0,.9);
+            font: 16px/1.5 sans-serif; text-align: center; display: none;
         }
     </style>
-
-    <!-- HLS Library -->
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-    
-    <!-- FLV Library -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flv.js@latest/dist/flv.min.js"></script>
-
-    <!-- Artplayer Library -->
     <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
 </head>
 <body>
-
-    <div class="player-container">
-        <div id="artplayer" class="artplayer-app" tabindex="0"></div>
-    </div>
-
+    <div class="player-container"><div id="artplayer" class="artplayer-app" tabindex="0"></div></div>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const videoUrl = urlParams.get('videoUrl');
+        const params = new URLSearchParams(window.location.search);
+        const videoUrl = params.get('videoUrl');
+        const playerEl = document.getElementById('artplayer');
 
         if (!videoUrl) {
-            document.body.innerHTML = '<h3 style="color: #fff; font-family: sans-serif; text-align: center;">Video URL မတွေ့ရှိပါ။ URL parameter တွင် ?videoUrl= ထည့်သွင်းပေးပါ။</h3>';
+            document.body.innerHTML = '<h3 style="color:#fff;font-family:sans-serif;text-align:center">Video URL မတွေ့ရှိပါ။ URL parameter တွင် ?videoUrl= ထည့်သွင်းပေးပါ။</h3>';
         } else {
-            let streamType = 'm3u8';
-            if (videoUrl.toLowerCase().includes('.flv')) {
-                streamType = 'flv';
-            } else if (videoUrl.toLowerCase().includes('.m3u8')) {
-                streamType = 'm3u8';
-            }
+            const path = new URL(videoUrl, window.location.href).pathname.toLowerCase();
+            const streamType = path.endsWith('.flv') ? 'flv' : 'm3u8';
+            const errorBox = document.createElement('div');
+            errorBox.className = 'player-error';
+            errorBox.textContent = 'Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် HTTPS ကို စစ်ဆေးပါ။';
+            playerEl.appendChild(errorBox);
 
             const art = new Artplayer({
-                container: '#artplayer',
+                container: playerEl,
                 url: videoUrl,
                 type: streamType,
                 isLive: true,
                 autoplay: true,
-                muted: true, // Android TV WebView Autoplay Restriction ကျော်ရန် Muted စဖွင့်ပါသည်
-                hotkey: true, // Remote Key bindings များ ဖွင့်ထားခြင်း
+                muted: true,
+                playsInline: true,
+                hotkey: true,
                 fullscreen: true,
                 fullscreenWeb: true,
-                layers: [
-                    {
-                        name: 'topRightLogo',
-                        html: '<div class="player-logo">BFA STREAM TV</div>',
-                        style: {
-                            position: 'absolute',
-                            top: '15px',
-                            right: '15px',
-                            zIndex: 10,
-                        },
-                    },
-                    {
-                        name: 'apkDownloadButton',
-                        html: '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>',
-                        style: {
-                            position: 'absolute',
-                            top: '15px',
-                            left: '15px',
-                            zIndex: 20,
-                        },
-                    },
-                    {
-                        name: 'bottomMarquee',
-                        html: '<div class="marquee-box"><div class="marquee-text">Burmar Future Ai Apk Creation</div></div>',
-                        style: {
-                            position: 'absolute',
-                            bottom: '0px',
-                            left: '0',
-                            width: '100%',
-                            zIndex: 10,
-                            pointerEvents: 'none',
-                        },
-                    }
-                ],
                 customType: {
-                    m3u8: function (video, url, art) {
-                        if (Hls.isSupported()) {
-                            if (art.hls) art.hls.destroy();
+                    m3u8(video, url, player) {
+                        if (window.Hls && Hls.isSupported()) {
+                            if (player.hls) player.hls.destroy();
                             const hls = new Hls({
-                                maxBufferLength: 10, // Buffer storage လျှော့ချပြီး Android TV RAM သက်သာစေရန်
-                                liveSyncDuration: 3,
+                                enableWorker: true,
+                                lowLatencyMode: false,
+                                backBufferLength: 30,
+                                maxBufferLength: 20,
+                                liveSyncDurationCount: 3,
                             });
                             hls.loadSource(url);
                             hls.attachMedia(video);
-                            art.hls = hls;
-
-                            art.on('destroy', () => hls.destroy());
+                            player.hls = hls;
+                            let recoveries = 0;
+                            hls.on(Hls.Events.ERROR, (_event, data) => {
+                                if (!data.fatal) return;
+                                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveries++ < 3) {
+                                    hls.startLoad();
+                                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ < 3) {
+                                    hls.recoverMediaError();
+                                } else {
+                                    errorBox.style.display = 'block';
+                                }
+                            });
+                            player.on('destroy', () => hls.destroy());
                         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                             video.src = url;
+                            video.addEventListener('error', () => { errorBox.style.display = 'block'; }, { once: true });
+                        } else {
+                            errorBox.textContent = 'ဒီ browser မှာ HLS stream ဖွင့်ရန် မထောက်ပံ့ပါ။';
+                            errorBox.style.display = 'block';
                         }
                     },
-                    flv: function (video, url, art) {
-                        if (flvjs.isSupported()) {
-                            if (art.flv) art.flv.destroy();
-                            const flvPlayer = flvjs.createPlayer({
-                                type: 'flv',
-                                url: url,
-                                isLive: true,
-                            }, {
-                                cors: true,
-                                enableStashBuffer: false,
-                                lazyLoad: false,
-                            });
+                    flv(video, url, player) {
+                        if (window.flvjs && flvjs.isSupported()) {
+                            if (player.flv) player.flv.destroy();
+                            const flvPlayer = flvjs.createPlayer(
+                                { type: 'flv', url, isLive: true },
+                                { enableStashBuffer: true, stashInitialSize: 128 }
+                            );
                             flvPlayer.attachMediaElement(video);
                             flvPlayer.load();
-                            art.flv = flvPlayer;
-
-                            art.on('destroy', () => flvPlayer.destroy());
+                            player.flv = flvPlayer;
+                            flvPlayer.on(flvjs.Events.ERROR, () => { errorBox.style.display = 'block'; });
+                            player.on('destroy', () => flvPlayer.destroy());
+                        } else {
+                            errorBox.textContent = 'ဒီ browser/device မှာ FLV playback မထောက်ပံ့ပါ။ HLS (.m3u8) URL သုံးပါ။';
+                            errorBox.style.display = 'block';
                         }
                     }
-                },
+                }
             });
 
-            // Video စဖွင့်သည်နှင့် Unmute လုပ်ပေးခြင်း
+            // Place all branding/buttons over the actual video area, not the letterboxed viewport.
+            const overlays = document.createElement('div');
+            overlays.className = 'video-overlays';
+            overlays.innerHTML = '<div class="player-logo">BFA STREAM TV</div>' +
+                '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>' +
+                '<div class="marquee-box"><div class="marquee-text">Burmar Future Ai Apk Creation</div></div>';
+            playerEl.appendChild(overlays);
+
+            function fitOverlaysToVideo() {
+                const video = art.video;
+                const box = playerEl.getBoundingClientRect();
+                if (!video || !box.width || !box.height) return;
+                const vw = video.videoWidth || 16;
+                const vh = video.videoHeight || 9;
+                const scale = Math.min(box.width / vw, box.height / vh);
+                const width = vw * scale;
+                const height = vh * scale;
+                overlays.style.left = ((box.width - width) / 2) + 'px';
+                overlays.style.top = ((box.height - height) / 2) + 'px';
+                overlays.style.width = width + 'px';
+                overlays.style.height = height + 'px';
+            }
             art.on('ready', () => {
-                art.focus = true;
-                const playerEl = document.getElementById('artplayer');
-                if (playerEl) playerEl.focus();
-
-                // Autoplay ပွင့်သွားပါက မကြာမီ အသံပြန်ဖွင့်ရန်
-                art.play().then(() => {
-                    setTimeout(() => { art.muted = false; }, 500);
-                }).catch(() => {});
+                fitOverlaysToVideo();
+                art.video.addEventListener('loadedmetadata', fitOverlaysToVideo);
+                window.addEventListener('resize', fitOverlaysToVideo);
+                if (window.ResizeObserver) new ResizeObserver(fitOverlaysToVideo).observe(playerEl);
+                playerEl.focus();
+                // Chrome permits muted autoplay; sound is enabled only after the viewer's interaction.
+                art.play().catch(() => {});
             });
+            art.on('video:playing', () => { errorBox.style.display = 'none'; });
 
-            // Android TV Remote Control (D-Pad) Key Mapping
-            document.addEventListener('keydown', (e) => {
-                switch (e.keyCode) {
-                    case 13: // OK / Center Button
-                    case 32: // Space bar
-                        art.toggle();
-                        break;
-                    case 37: // Left Arrow (Rewind 10 seconds)
-                        if (!art.isLive) art.seek = Math.max(0, art.currentTime - 10);
-                        break;
-                    case 39: // Right Arrow (Fast Forward 10 seconds)
-                        if (!art.isLive) art.seek = Math.min(art.duration, art.currentTime + 10);
-                        break;
-                    case 38: // Up Arrow (Volume Up)
-                        art.volume = Math.min(1, art.volume + 0.1);
-                        break;
-                    case 40: // Down Arrow (Volume Down)
-                        art.volume = Math.max(0, art.volume - 0.1);
-                        break;
+            document.addEventListener('keydown', (event) => {
+                if (event.target && event.target.closest && event.target.closest('a, button, input, select, textarea')) return;
+                switch (event.keyCode) {
+                    case 13:
+                    case 32:
+                        event.preventDefault(); art.toggle(); break;
+                    case 37:
+                        if (!art.isLive) art.seek = Math.max(0, art.currentTime - 10); break;
+                    case 39:
+                        if (!art.isLive) art.seek = Math.min(art.duration, art.currentTime + 10); break;
+                    case 38:
+                        art.volume = Math.min(1, art.volume + 0.1); break;
+                    case 40:
+                        art.volume = Math.max(0, art.volume - 0.1); break;
                 }
             });
         }
