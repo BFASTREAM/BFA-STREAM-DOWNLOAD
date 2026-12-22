@@ -12,8 +12,10 @@
         .player-container { width: 100vw; height: 100vh; }
         .artplayer-app { width: 100%; height: 100%; position: relative; outline: none; }
         .artplayer-app video { object-fit: contain !important; }
+
         .video-overlays {
             position: absolute; z-index: 30; pointer-events: none; overflow: hidden;
+            transition: opacity 0.2s ease;
         }
         .player-logo {
             position: absolute; top: 12px; right: 12px;
@@ -22,16 +24,32 @@
             border: 1px solid rgba(255,255,255,.4); border-radius: 4px;
             text-shadow: 1px 1px 2px #000;
         }
-        .apk-download-button {
+        .overlay-actions {
             position: absolute; top: 12px; left: 12px;
-            display: inline-block; pointer-events: auto;
-            color: #fff; background: #e60023; font: bold 16px sans-serif;
-            text-decoration: none; padding: 10px 15px;
+            display: flex; gap: 8px; align-items: center;
+            pointer-events: auto;
+        }
+        .apk-download-button,
+        .player-action-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            color: #fff; font: bold 14px sans-serif;
+            text-decoration: none; padding: 9px 14px;
             border: 2px solid #fff; border-radius: 8px;
+            cursor: pointer; background: rgba(20, 20, 20, 0.85);
+        }
+        .apk-download-button {
+            background: #e60023;
             box-shadow: 0 0 14px rgba(255,0,64,.9);
             animation: apk-button-flash 1s infinite alternate;
         }
-        .apk-download-button:focus { outline: 3px solid #fff; outline-offset: 3px; }
+        .apk-download-button:focus,
+        .apk-download-button:focus-visible,
+        .player-action-btn:focus,
+        .player-action-btn:focus-visible {
+            outline: 3px solid #00ffcc;
+            outline-offset: 2px;
+            transform: scale(1.04);
+        }
         @keyframes apk-button-flash {
             from { background-color: #e60023; box-shadow: 0 0 10px rgba(255,0,64,.8); }
             to { background-color: #ff8c00; box-shadow: 0 0 22px rgba(255,220,0,1); }
@@ -52,9 +70,14 @@
         .player-error {
             position: absolute; z-index: 40; left: 50%; top: 50%;
             transform: translate(-50%,-50%); max-width: 85%;
-            padding: 12px 16px; border-radius: 6px;
-            color: #fff; background: rgba(120,0,0,.9);
-            font: 16px/1.5 sans-serif; text-align: center; display: none;
+            padding: 14px 18px; border-radius: 8px;
+            color: #fff; background: rgba(120,0,0,.92);
+            font: 15px/1.5 sans-serif; text-align: center; display: none;
+        }
+        .player-error .retry-btn {
+            margin-top: 10px; padding: 8px 16px; border-radius: 6px;
+            border: 1px solid #fff; background: #222; color: #fff;
+            font-weight: bold; cursor: pointer;
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
@@ -62,27 +85,68 @@
     <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
 </head>
 <body>
-    <div class="player-container"><div id="artplayer" class="artplayer-app" tabindex="0"></div></div>
+    <div class="player-container">
+        <div id="artplayer" class="artplayer-app" tabindex="0"></div>
+    </div>
+
     <script>
         const params = new URLSearchParams(window.location.search);
-        const videoUrl = params.get('videoUrl');
+        const rawUrl = params.get('videoUrl');
         const playerEl = document.getElementById('artplayer');
 
-        if (!videoUrl) {
-            document.body.innerHTML = '<h3 style="color:#fff;font-family:sans-serif;text-align:center">Video URL မတွေ့ရှိပါ။ URL parameter တွင် ?videoUrl= ထည့်သွင်းပေးပါ။</h3>';
+        function parseSafeUrl(value) {
+            if (!value) return null;
+            try {
+                const parsed = new URL(value, window.location.href);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed;
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        function detectStreamType(parsedUrl) {
+            const combined = (parsedUrl.pathname + ' ' + parsedUrl.search).toLowerCase();
+            if (combined.includes('.flv')) return 'flv';
+            if (combined.includes('.mp4')) return 'mp4';
+            if (combined.includes('.webm')) return 'webm';
+            return 'm3u8';
+        }
+
+        const parsedUrl = parseSafeUrl(rawUrl);
+
+        if (!parsedUrl) {
+            document.body.innerHTML =
+                '<h3 style="color:#fff;font-family:sans-serif;text-align:center;margin-top:20vh">' +
+                'Video URL မတွေ့ရှိပါ သို့မဟုတ် မမှန်ကန်ပါ။ ?videoUrl=https://... ထည့်သွင်းပေးပါ။</h3>';
         } else {
-            const path = new URL(videoUrl, window.location.href).pathname.toLowerCase();
-            const streamType = path.endsWith('.flv') ? 'flv' : 'm3u8';
+            const videoUrl = parsedUrl.toString();
+            const streamType = detectStreamType(parsedUrl);
+            const isMediaFile = streamType === 'mp4' || streamType === 'webm';
+
             const errorBox = document.createElement('div');
             errorBox.className = 'player-error';
-            errorBox.textContent = 'Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် HTTPS ကို စစ်ဆေးပါ။';
+            errorBox.innerHTML =
+                '<div class="error-msg">Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် HTTPS ကို စစ်ဆေးပါ။</div>' +
+                '<button type="button" class="retry-btn">↻ ပြန်စမ်းမည် (Reload)</button>';
             playerEl.appendChild(errorBox);
+            const errorMsgEl = errorBox.querySelector('.error-msg');
+            const retryBtn = errorBox.querySelector('.retry-btn');
+
+            function showError(msg) {
+                errorMsgEl.textContent = msg;
+                errorBox.style.display = 'block';
+            }
+
+            function hideError() {
+                errorBox.style.display = 'none';
+            }
 
             const art = new Artplayer({
                 container: playerEl,
                 url: videoUrl,
                 type: streamType,
-                isLive: true,
+                isLive: !isMediaFile,
                 autoplay: true,
                 muted: true,
                 playsInline: true,
@@ -92,68 +156,135 @@
                 customType: {
                     m3u8(video, url, player) {
                         if (window.Hls && Hls.isSupported()) {
-                            if (player.hls) player.hls.destroy();
+                            if (player.hls) {
+                                player.hls.destroy();
+                                player.hls = null;
+                            }
                             const hls = new Hls({
                                 enableWorker: true,
                                 lowLatencyMode: false,
                                 backBufferLength: 30,
-                                maxBufferLength: 20,
+                                maxBufferLength: 25,
                                 liveSyncDurationCount: 3,
+                                manifestLoadingMaxRetry: 4,
+                                levelLoadingMaxRetry: 4,
+                                fragLoadingMaxRetry: 4
                             });
                             hls.loadSource(url);
                             hls.attachMedia(video);
                             player.hls = hls;
-                            let recoveries = 0;
+
+                            let networkRetries = 0;
+                            let mediaRetries = 0;
+
+                            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                                hideError();
+                                video.play().catch(() => {});
+                            });
+
                             hls.on(Hls.Events.ERROR, (_event, data) => {
                                 if (!data.fatal) return;
-                                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveries++ < 3) {
+                                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries++ < 3) {
                                     hls.startLoad();
-                                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ < 3) {
+                                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries++ < 3) {
                                     hls.recoverMediaError();
                                 } else {
-                                    errorBox.style.display = 'block';
+                                    showError('HLS Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် Network ကို စစ်ဆေးပါ။');
                                 }
                             });
-                            player.on('destroy', () => hls.destroy());
+
+                            player.on('destroy', () => {
+                                hls.destroy();
+                                player.hls = null;
+                            });
                         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                             video.src = url;
-                            video.addEventListener('error', () => { errorBox.style.display = 'block'; }, { once: true });
+                            video.addEventListener('error', () => {
+                                showError('HLS Stream ဖွင့်မရပါ။');
+                            }, { once: true });
                         } else {
-                            errorBox.textContent = 'ဒီ browser မှာ HLS stream ဖွင့်ရန် မထောက်ပံ့ပါ။';
-                            errorBox.style.display = 'block';
+                            showError('ဒီ browser မှာ HLS stream ဖွင့်ရန် မထောက်ပံ့ပါ။');
                         }
                     },
                     flv(video, url, player) {
                         if (window.flvjs && flvjs.isSupported()) {
-                            if (player.flv) player.flv.destroy();
+                            if (player.flv) {
+                                player.flv.destroy();
+                                player.flv = null;
+                            }
                             const flvPlayer = flvjs.createPlayer(
-                                { type: 'flv', url, isLive: true },
+                                { type: 'flv', url, isLive: true, cors: true },
                                 { enableStashBuffer: true, stashInitialSize: 128 }
                             );
                             flvPlayer.attachMediaElement(video);
                             flvPlayer.load();
                             player.flv = flvPlayer;
-                            flvPlayer.on(flvjs.Events.ERROR, () => { errorBox.style.display = 'block'; });
-                            player.on('destroy', () => flvPlayer.destroy());
+
+                            video.play().catch(() => {});
+                            flvPlayer.on(flvjs.Events.ERROR, () => {
+                                showError('FLV Stream ဖွင့်မရပါ။ HLS (.m3u8) URL သုံးကြည့်ပါ။');
+                            });
+
+                            player.on('destroy', () => {
+                                flvPlayer.destroy();
+                                player.flv = null;
+                            });
                         } else {
-                            errorBox.textContent = 'ဒီ browser/device မှာ FLV playback မထောက်ပံ့ပါ။ HLS (.m3u8) URL သုံးပါ။';
-                            errorBox.style.display = 'block';
+                            showError('ဒီ browser/device မှာ FLV playback မထောက်ပံ့ပါ။ HLS (.m3u8) URL သုံးပါ။');
                         }
                     }
                 }
             });
 
-            // Place all branding/buttons over the actual video area, not the letterboxed viewport.
+            // Attach overlays inside Artplayer root so fullscreen keeps buttons & branding visible.
             const overlays = document.createElement('div');
             overlays.className = 'video-overlays';
-            overlays.innerHTML = '<div class="player-logo">BFA STREAM TV</div>' +
-                '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>' +
+            overlays.innerHTML =
+                '<div class="player-logo">BFA STREAM TV</div>' +
+                '<div class="overlay-actions">' +
+                    '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>' +
+                    '<button type="button" class="player-action-btn" id="toggleMuteBtn">🔇 Unmute</button>' +
+                    '<button type="button" class="player-action-btn" id="reloadStreamBtn">↻ Reload</button>' +
+                '</div>' +
                 '<div class="marquee-box"><div class="marquee-text">Burmar Future Ai Apk Creation</div></div>';
-            playerEl.appendChild(overlays);
+            (art.template.$player || playerEl).appendChild(overlays);
+
+            const muteBtn = overlays.querySelector('#toggleMuteBtn');
+            const reloadBtn = overlays.querySelector('#reloadStreamBtn');
+
+            function syncMuteButton() {
+                const isMuted = !!art.muted;
+                muteBtn.textContent = isMuted ? '🔇 Unmute' : '🔊 Sound On';
+            }
+
+            function reloadPlayer() {
+                hideError();
+                art.switchUrl(videoUrl);
+                art.play().catch(() => {});
+            }
+
+            muteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                art.muted = !art.muted;
+                if (!art.muted && art.volume === 0) art.volume = 0.8;
+                syncMuteButton();
+                art.play().catch(() => {});
+            });
+
+            reloadBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                reloadPlayer();
+            });
+
+            retryBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                reloadPlayer();
+            });
 
             function fitOverlaysToVideo() {
                 const video = art.video;
-                const box = playerEl.getBoundingClientRect();
+                const host = art.template.$player || playerEl;
+                const box = host.getBoundingClientRect();
                 if (!video || !box.width || !box.height) return;
                 const vw = video.videoWidth || 16;
                 const vh = video.videoHeight || 9;
@@ -165,31 +296,64 @@
                 overlays.style.width = width + 'px';
                 overlays.style.height = height + 'px';
             }
+
             art.on('ready', () => {
                 fitOverlaysToVideo();
+                syncMuteButton();
                 art.video.addEventListener('loadedmetadata', fitOverlaysToVideo);
+                art.video.addEventListener('volumechange', syncMuteButton);
                 window.addEventListener('resize', fitOverlaysToVideo);
-                if (window.ResizeObserver) new ResizeObserver(fitOverlaysToVideo).observe(playerEl);
+                if (window.ResizeObserver) {
+                    new ResizeObserver(fitOverlaysToVideo).observe(art.template.$player || playerEl);
+                }
                 playerEl.focus();
-                // Chrome permits muted autoplay; sound is enabled only after the viewer's interaction.
                 art.play().catch(() => {});
             });
-            art.on('video:playing', () => { errorBox.style.display = 'none'; });
+
+            art.on('fullscreen', fitOverlaysToVideo);
+            art.on('fullscreenWeb', fitOverlaysToVideo);
+            art.on('video:playing', hideError);
 
             document.addEventListener('keydown', (event) => {
-                if (event.target && event.target.closest && event.target.closest('a, button, input, select, textarea')) return;
+                const onInteractive = event.target && event.target.closest &&
+                    event.target.closest('a, button, input, select, textarea');
+
+                if (event.key === 'm' || event.key === 'M') {
+                    event.preventDefault();
+                    muteBtn.click();
+                    return;
+                }
+                if (event.key === 'r' || event.key === 'R') {
+                    event.preventDefault();
+                    reloadPlayer();
+                    return;
+                }
+
+                if (onInteractive) return;
+
                 switch (event.keyCode) {
                     case 13:
                     case 32:
-                        event.preventDefault(); art.toggle(); break;
+                        event.preventDefault();
+                        art.toggle();
+                        break;
                     case 37:
-                        if (!art.isLive) art.seek = Math.max(0, art.currentTime - 10); break;
+                        if (!art.option.isLive) art.seek = Math.max(0, art.currentTime - 10);
+                        break;
                     case 39:
-                        if (!art.isLive) art.seek = Math.min(art.duration, art.currentTime + 10); break;
+                        if (!art.option.isLive) art.seek = Math.min(art.duration, art.currentTime + 10);
+                        break;
                     case 38:
-                        art.volume = Math.min(1, art.volume + 0.1); break;
+                        event.preventDefault();
+                        art.muted = false;
+                        art.volume = Math.min(1, art.volume + 0.1);
+                        syncMuteButton();
+                        break;
                     case 40:
-                        art.volume = Math.max(0, art.volume - 0.1); break;
+                        event.preventDefault();
+                        art.volume = Math.max(0, art.volume - 0.1);
+                        syncMuteButton();
+                        break;
                 }
             });
         }
