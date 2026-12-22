@@ -1,401 +1,183 @@
 <!DOCTYPE html>
 <html lang="my">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BFA STREAM - IPTV Player</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      background: #020617;
-      color: #f8fafc;
-      font-family: Arial, sans-serif;
-      overflow: hidden;
-    }
-    #player-shell {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      background: #000;
-    }
-    #artplayer-stage {
-      width: 100%;
-      height: 100%;
-    }
-    .artplayer-app video {
-      object-fit: contain !important;
-    }
-
-    .top-bar {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      z-index: 100001;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      pointer-events: none;
-    }
-    .top-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      pointer-events: auto;
-    }
-    .tv-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      outline: none;
-      transition: transform 0.12s ease, background 0.12s ease;
-    }
-    .tv-btn:focus,
-    .tv-btn:focus-visible {
-      border-color: #ffffff;
-      transform: scale(1.04);
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.75);
-    }
-    .btn-download {
-      background: #e11d48;
-      color: #fff;
-      box-shadow: 0 0 14px rgba(225, 29, 72, 0.7);
-    }
-    .btn-download:focus,
-    .btn-download:focus-visible {
-      background: #facc15;
-      color: #020617;
-    }
-    .btn-tool {
-      background: rgba(15, 23, 42, 0.88);
-      color: #f8fafc;
-    }
-    .btn-tool:focus,
-    .btn-tool:focus-visible {
-      background: #facc15;
-      color: #020617;
-    }
-    .brand-badge {
-      pointer-events: none;
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: #facc15;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-    }
-
-    .status-box {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 100002;
-      max-width: 90%;
-      padding: 18px 22px;
-      border-radius: 14px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid #334155;
-      text-align: center;
-      display: none;
-    }
-    .status-box p {
-      margin: 0 0 12px 0;
-      line-height: 1.5;
-      font-size: 14px;
-    }
-    .status-box small {
-      display: block;
-      color: #94a3b8;
-      margin-bottom: 12px;
-      word-break: break-all;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artplayer Stream for Android TV</title>
+    <style>
+        html, body {
+            width: 100%; height: 100%; margin: 0; padding: 0;
+            background: #000; overflow: hidden;
+        }
+        .player-container { width: 100vw; height: 100vh; }
+        .artplayer-app { width: 100%; height: 100%; position: relative; outline: none; }
+        .artplayer-app video { object-fit: contain !important; }
+        .video-overlays {
+            position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
+        }
+        .player-logo {
+            position: absolute; top: 12px; right: 12px;
+            color: #fff; font: bold 14px sans-serif;
+            background: rgba(0,0,0,.72); padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,.4); border-radius: 4px;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .apk-download-button {
+            position: absolute; top: 12px; left: 12px;
+            display: inline-block; pointer-events: auto;
+            color: #fff; background: #e60023; font: bold 16px sans-serif;
+            text-decoration: none; padding: 10px 15px;
+            border: 2px solid #fff; border-radius: 8px;
+            box-shadow: 0 0 14px rgba(255,0,64,.9);
+            animation: apk-button-flash 1s infinite alternate;
+        }
+        .apk-download-button:focus,
+        .apk-download-button:focus-visible {
+            outline: 3px solid #00ffcc;
+            outline-offset: 3px;
+        }
+        @keyframes apk-button-flash {
+            from { background-color: #e60023; box-shadow: 0 0 10px rgba(255,0,64,.8); }
+            to { background-color: #ff8c00; box-shadow: 0 0 22px rgba(255,220,0,1); }
+        }
+        .marquee-box {
+            position: absolute; right: 0; bottom: 0; left: 0;
+            overflow: hidden; background: rgba(0,0,0,.65); padding: 4px 0;
+        }
+        .marquee-text {
+            display: inline-block; white-space: nowrap; color: #00ffcc;
+            font: 500 14px sans-serif; will-change: transform;
+            animation: marquee-bounce 12s linear infinite alternate;
+        }
+        @keyframes marquee-bounce {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(100%); }
+        }
+        .player-error {
+            position: absolute; z-index: 40; left: 50%; top: 50%;
+            transform: translate(-50%,-50%); max-width: 85%;
+            padding: 12px 16px; border-radius: 6px;
+            color: #fff; background: rgba(120,0,0,.9);
+            font: 16px/1.5 sans-serif; text-align: center; display: none;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@latest/dist/flv.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
 </head>
 <body>
-  <div id="player-shell">
-    <div class="top-bar">
-      <div class="top-actions">
-        <a
-          id="apkDownloadBtn"
-          class="tv-btn btn-download"
-          href="https://apk-downloader-theta.vercel.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          tabindex="0"
-        >⬇ APK DOWNLOAD</a>
-        <button id="muteBtn" class="tv-btn btn-tool" type="button" tabindex="0">🔇 Unmute</button>
-        <button id="reloadBtn" class="tv-btn btn-tool" type="button" tabindex="0">↻ Reload</button>
-      </div>
-      <div class="brand-badge">BFA STREAM TV</div>
-    </div>
-
-    <div id="artplayer-stage"></div>
-
-    <div id="statusBox" class="status-box">
-      <p id="statusText"></p>
-      <small id="statusDetail"></small>
-      <button id="statusRetryBtn" class="tv-btn btn-tool" type="button" tabindex="0">↻ ပြန်စမ်းမည်</button>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      var APK_URL = "https://apk-downloader-theta.vercel.app/";
-      var params = new URLSearchParams(window.location.search);
-      var rawUrl = (params.get("videoUrl") || params.get("url") || "").trim();
-
-      var shell = document.getElementById("player-shell");
-      var stage = document.getElementById("artplayer-stage");
-      var apkBtn = document.getElementById("apkDownloadBtn");
-      var muteBtn = document.getElementById("muteBtn");
-      var reloadBtn = document.getElementById("reloadBtn");
-      var statusBox = document.getElementById("statusBox");
-      var statusText = document.getElementById("statusText");
-      var statusDetail = document.getElementById("statusDetail");
-      var statusRetryBtn = document.getElementById("statusRetryBtn");
-
-      apkBtn.href = APK_URL;
-
-      var activePlayer = null;
-      var activeHls = null;
-      var libsPromise = null;
-
-      function parseSafeUrl(value) {
-        if (!value) return "";
-        var clean = value.split("|")[0].trim();
-        try {
-          var parsed = new URL(clean, window.location.href);
-          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-            return parsed.toString();
-          }
-        } catch (_) {}
-        return "";
-      }
-
-      function detectType(url) {
-        var lower = url.toLowerCase();
-        if (lower.indexOf(".flv") >= 0) return "flv";
-        if (lower.indexOf(".mp4") >= 0) return "mp4";
-        if (lower.indexOf(".webm") >= 0) return "webm";
-        return "m3u8";
-      }
-
-      function showStatus(message, detail, showRetry) {
-        statusText.textContent = message;
-        statusDetail.textContent = detail || "";
-        statusRetryBtn.style.display = showRetry ? "inline-flex" : "none";
-        statusBox.style.display = "block";
-      }
-
-      function hideStatus() {
-        statusBox.style.display = "none";
-      }
-
-      function loadScript(src) {
-        return new Promise(function (resolve, reject) {
-          var existing = document.querySelector('script[data-src="' + src + '"]');
-          if (existing) {
-            if (existing.dataset.loaded === "true") return resolve();
-            existing.addEventListener("load", resolve, { once: true });
-            existing.addEventListener("error", reject, { once: true });
-            return;
-          }
-          var s = document.createElement("script");
-          s.src = src;
-          s.async = true;
-          s.dataset.src = src;
-          s.onload = function () { s.dataset.loaded = "true"; resolve(); };
-          s.onerror = reject;
-          document.head.appendChild(s);
-        });
-      }
-
-      function ensureLibraries() {
-        if (!libsPromise) {
-          libsPromise = Promise.all([
-            loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"),
-            loadScript("https://cdn.jsdelivr.net/npm/artplayer@5.4.0/dist/artplayer.js")
-          ]);
-        }
-        return libsPromise;
-      }
-
-      function cleanupPlayer() {
-        if (activeHls) {
-          try { activeHls.destroy(); } catch (_) {}
-          activeHls = null;
-        }
-        if (activePlayer) {
-          try { activePlayer.destroy(false); } catch (_) {}
-          activePlayer = null;
-        }
-        stage.innerHTML = "";
-      }
-
-      function syncMuteLabel() {
-        var muted = activePlayer ? !!activePlayer.muted : true;
-        muteBtn.textContent = muted ? "🔇 Unmute" : "🔊 Sound On";
-      }
-
-      async function startPlayer(videoUrl) {
-        cleanupPlayer();
-        hideStatus();
+    <div class="player-container"><div id="artplayer" class="artplayer-app" tabindex="0"></div></div>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const videoUrl = (params.get('videoUrl') || params.get('url') || '').trim();
+        const playerEl = document.getElementById('artplayer');
 
         if (!videoUrl) {
-          showStatus(
-            "Video URL မတွေ့ရှိပါ။ ?videoUrl= ထည့်သွင်းပေးပါ။",
-            "ဥပမာ: ?videoUrl=http://pthr8eai.streamoras.top/iptv/.../index.m3u8",
-            false
-          );
-          return;
-        }
+            document.body.innerHTML = '<h3 style="color:#fff;font-family:sans-serif;text-align:center">Video URL မတွေ့ရှိပါ။ URL parameter တွင် ?videoUrl= ထည့်သွင်းပေးပါ။</h3>';
+        } else {
+            const path = new URL(videoUrl, window.location.href).pathname.toLowerCase();
+            const streamType = path.endsWith('.flv') ? 'flv' : 'm3u8';
+            const errorBox = document.createElement('div');
+            errorBox.className = 'player-error';
+            errorBox.textContent = 'Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် HTTPS ကို စစ်ဆေးပါ။';
+            playerEl.appendChild(errorBox);
 
-        try {
-          await ensureLibraries();
-          if (typeof window.Artplayer !== "function") {
-            throw new Error("Artplayer library မတက်ပါ။");
-          }
-
-          var streamType = detectType(videoUrl);
-          activePlayer = new window.Artplayer({
-            container: stage,
-            url: videoUrl,
-            type: streamType,
-            isLive: streamType === "m3u8" || streamType === "flv",
-            autoplay: true,
-            muted: true,
-            playsInline: true,
-            fullscreen: true,
-            fullscreenWeb: true,
-            setting: true,
-            mutex: true,
-            customType: {
-              m3u8: function (video, url, player) {
-                if (window.Hls && Hls.isSupported()) {
-                  var hls = new window.Hls({
-                    enableWorker: true,
-                    lowLatencyMode: false,
-                    backBufferLength: 30,
-                    maxBufferLength: 25,
-                    liveSyncDurationCount: 3
-                  });
-                  activeHls = hls;
-                  var netRetries = 0;
-                  var mediaRetries = 0;
-
-                  hls.loadSource(url);
-                  hls.attachMedia(video);
-
-                  hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                    hideStatus();
-                    video.play().catch(function () {});
-                  });
-
-                  hls.on(Hls.Events.ERROR, function (_ev, data) {
-                    if (!data.fatal) return;
-                    if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetries++ < 3) {
-                      hls.startLoad();
-                    } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries++ < 3) {
-                      hls.recoverMediaError();
-                    } else {
-                      showStatus(
-                        "Stream ဖွင့်မရပါ (CORS / HTTPS Mixed Content / Network စစ်ပါ)။",
-                        videoUrl,
-                        true
-                      );
+            const art = new Artplayer({
+                container: playerEl,
+                url: videoUrl,
+                type: streamType,
+                isLive: true,
+                autoplay: true,
+                muted: true,
+                playsInline: true,
+                hotkey: true,
+                fullscreen: true,
+                fullscreenWeb: true,
+                customType: {
+                    m3u8(video, url, player) {
+                        if (window.Hls && Hls.isSupported()) {
+                            if (player.hls) player.hls.destroy();
+                            const hls = new Hls({
+                                enableWorker: true,
+                                lowLatencyMode: false,
+                                backBufferLength: 30,
+                                maxBufferLength: 20,
+                                liveSyncDurationCount: 3,
+                            });
+                            hls.loadSource(url);
+                            hls.attachMedia(video);
+                            player.hls = hls;
+                            let recoveries = 0;
+                            hls.on(Hls.Events.ERROR, (_event, data) => {
+                                if (!data.fatal) return;
+                                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveries++ < 3) {
+                                    hls.startLoad();
+                                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ < 3) {
+                                    hls.recoverMediaError();
+                                } else {
+                                    errorBox.style.display = 'block';
+                                }
+                            });
+                            player.on('destroy', () => hls.destroy());
+                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                            video.src = url;
+                            video.addEventListener('error', () => { errorBox.style.display = 'block'; }, { once: true });
+                        } else {
+                            errorBox.textContent = 'ဒီ browser မှာ HLS stream ဖွင့်ရန် မထောက်ပံ့ပါ။';
+                            errorBox.style.display = 'block';
+                        }
+                    },
+                    flv(video, url, player) {
+                        if (window.flvjs && flvjs.isSupported()) {
+                            if (player.flv) player.flv.destroy();
+                            const flvPlayer = flvjs.createPlayer(
+                                { type: 'flv', url, isLive: true },
+                                { enableStashBuffer: true, stashInitialSize: 128 }
+                            );
+                            flvPlayer.attachMediaElement(video);
+                            flvPlayer.load();
+                            player.flv = flvPlayer;
+                            flvPlayer.on(flvjs.Events.ERROR, () => { errorBox.style.display = 'block'; });
+                            player.on('destroy', () => flvPlayer.destroy());
+                        } else {
+                            errorBox.textContent = 'ဒီ browser/device မှာ FLV playback မထောက်ပံ့ပါ။ HLS (.m3u8) URL သုံးပါ။';
+                            errorBox.style.display = 'block';
+                        }
                     }
-                  });
-
-                  player.on("destroy", function () {
-                    try { hls.destroy(); } catch (_) {}
-                    if (activeHls === hls) activeHls = null;
-                  });
-                } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-                  video.src = url;
-                  video.addEventListener("error", function () {
-                    showStatus("Stream ဖွင့်မရပါ။", videoUrl, true);
-                  }, { once: true });
-                } else {
-                  showStatus("ဒီ browser မှာ HLS (.m3u8) မထောက်ပံ့ပါ။", videoUrl, false);
                 }
-              }
-            }
-          });
+            });
 
-          activePlayer.on("ready", function () {
-            syncMuteLabel();
-            activePlayer.play().catch(function () {});
-          });
+            const overlays = document.createElement('div');
+            overlays.className = 'video-overlays';
+            overlays.innerHTML =
+                '<div class="player-logo">BFA STREAM TV</div>' +
+                '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>' +
+                '<div class="marquee-box"><div class="marquee-text">Burmar Future Ai Apk Creation</div></div>';
+            playerEl.appendChild(overlays);
 
-          activePlayer.on("video:playing", function () {
-            hideStatus();
-            syncMuteLabel();
-          });
+            art.on('ready', () => {
+                playerEl.focus();
+                art.play().catch(() => {});
+            });
+            art.on('video:playing', () => { errorBox.style.display = 'none'; });
 
-          activePlayer.on("video:error", function () {
-            showStatus("Playback error ဖြစ်နေပါသည်။ Reload ပြန်နှိပ်ပါ။", videoUrl, true);
-          });
-        } catch (err) {
-          showStatus(
-            "Player စတင်မရပါ။",
-            (err && err.message) || String(err),
-            true
-          );
+            document.addEventListener('keydown', (event) => {
+                if (event.target && event.target.closest && event.target.closest('a, button, input, select, textarea')) return;
+                switch (event.keyCode) {
+                    case 13:
+                    case 32:
+                        event.preventDefault(); art.toggle(); break;
+                    case 37:
+                        if (!art.isLive) art.seek = Math.max(0, art.currentTime - 10); break;
+                    case 39:
+                        if (!art.isLive) art.seek = Math.min(art.duration, art.currentTime + 10); break;
+                    case 38:
+                        art.volume = Math.min(1, art.volume + 0.1); break;
+                    case 40:
+                        art.volume = Math.max(0, art.volume - 0.1); break;
+                }
+            });
         }
-      }
-
-      var safeUrl = parseSafeUrl(rawUrl);
-
-      muteBtn.addEventListener("click", function () {
-        if (!activePlayer) return;
-        activePlayer.muted = !activePlayer.muted;
-        if (!activePlayer.muted && activePlayer.volume === 0) activePlayer.volume = 0.8;
-        syncMuteLabel();
-        activePlayer.play().catch(function () {});
-      });
-
-      function doReload() {
-        startPlayer(safeUrl);
-      }
-
-      reloadBtn.addEventListener("click", doReload);
-      statusRetryBtn.addEventListener("click", doReload);
-
-      window.addEventListener("keydown", function (e) {
-        if (e.key === "m" || e.key === "M") {
-          e.preventDefault();
-          muteBtn.click();
-        } else if (e.key === "r" || e.key === "R") {
-          e.preventDefault();
-          doReload();
-        } else if ((e.keyCode === 13 || e.keyCode === 32) && document.activeElement === shell) {
-          if (activePlayer) {
-            e.preventDefault();
-            activePlayer.toggle();
-          }
-        }
-      });
-
-      shell.setAttribute("tabindex", "0");
-      startPlayer(safeUrl);
-    })();
-  </script>
+    </script>
 </body>
 </html>
