@@ -47,6 +47,37 @@
             letter-spacing: 0.5px;
         }
 
+        .apk-download-button {
+            display: inline-block;
+            color: #fff;
+            background: #e60023;
+            font-family: sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: none;
+            padding: 12px 18px;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 14px rgba(255, 0, 64, 0.9);
+            animation: apk-button-flash 1s infinite alternate;
+        }
+
+        .apk-download-button:focus {
+            outline: 3px solid #fff;
+            outline-offset: 3px;
+        }
+
+        @keyframes apk-button-flash {
+            from {
+                background-color: #e60023;
+                box-shadow: 0 0 10px rgba(255, 0, 64, 0.8);
+            }
+            to {
+                background-color: #ff8c00;
+                box-shadow: 0 0 22px rgba(255, 220, 0, 1);
+            }
+        }
+
         /* Marquee Box */
         .marquee-box {
             width: 100%;
@@ -125,6 +156,16 @@
                             top: '15px',
                             right: '15px',
                             zIndex: 10,
+                        },
+                    },
+                    {
+                        name: 'apkDownloadButton',
+                        html: '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>',
+                        style: {
+                            position: 'absolute',
+                            top: '15px',
+                            left: '15px',
+                            zIndex: 20,
                         },
                     },
                     {
