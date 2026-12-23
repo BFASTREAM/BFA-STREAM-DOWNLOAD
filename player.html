@@ -1,183 +1,196 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Artplayer Stream for Android TV</title>
-    <style>
-        html, body {
-            width: 100%; height: 100%; margin: 0; padding: 0;
-            background: #000; overflow: hidden;
-        }
-        .player-container { width: 100vw; height: 100vh; }
-        .artplayer-app { width: 100%; height: 100%; position: relative; outline: none; }
-        .artplayer-app video { object-fit: contain !important; }
-        .video-overlays {
-            position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
-        }
-        .player-logo {
-            position: absolute; top: 12px; right: 12px;
-            color: #fff; font: bold 14px sans-serif;
-            background: rgba(0,0,0,.72); padding: 6px 12px;
-            border: 1px solid rgba(255,255,255,.4); border-radius: 4px;
-            text-shadow: 1px 1px 2px #000;
-        }
-        .apk-download-button {
-            position: absolute; top: 12px; left: 12px;
-            display: inline-block; pointer-events: auto;
-            color: #fff; background: #e60023; font: bold 16px sans-serif;
-            text-decoration: none; padding: 10px 15px;
-            border: 2px solid #fff; border-radius: 8px;
-            box-shadow: 0 0 14px rgba(255,0,64,.9);
-            animation: apk-button-flash 1s infinite alternate;
-        }
-        .apk-download-button:focus,
-        .apk-download-button:focus-visible {
-            outline: 3px solid #00ffcc;
-            outline-offset: 3px;
-        }
-        @keyframes apk-button-flash {
-            from { background-color: #e60023; box-shadow: 0 0 10px rgba(255,0,64,.8); }
-            to { background-color: #ff8c00; box-shadow: 0 0 22px rgba(255,220,0,1); }
-        }
-        .marquee-box {
-            position: absolute; right: 0; bottom: 0; left: 0;
-            overflow: hidden; background: rgba(0,0,0,.65); padding: 4px 0;
-        }
-        .marquee-text {
-            display: inline-block; white-space: nowrap; color: #00ffcc;
-            font: 500 14px sans-serif; will-change: transform;
-            animation: marquee-bounce 12s linear infinite alternate;
-        }
-        @keyframes marquee-bounce {
-            from { transform: translateX(-100%); }
-            to { transform: translateX(100%); }
-        }
-        .player-error {
-            position: absolute; z-index: 40; left: 50%; top: 50%;
-            transform: translate(-50%,-50%); max-width: 85%;
-            padding: 12px 16px; border-radius: 6px;
-            color: #fff; background: rgba(120,0,0,.9);
-            font: 16px/1.5 sans-serif; text-align: center; display: none;
-        }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flv.js@latest/dist/flv.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <title>Universal Player</title>
+
+  <!-- Shaka Player UI: HLS, DASH and native media playback controls -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.16.12/controls.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.16.12/shaka-player.ui.js"></script>
+
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #080b12; color: #fff; font-family: Arial, sans-serif; }
+    body { padding: 0 0 env(safe-area-inset-bottom); }
+    .player { width: 100%; max-width: 1200px; margin: 0 auto; background: #000; }
+    .topbar { min-height: 52px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #111827; }
+    .brand { color: #45adff; font-weight: 800; letter-spacing: .5px; }
+    .tag { color: #aab4c5; font-size: 11px; }
+    .video-wrap { width: 100%; aspect-ratio: 16 / 9; background: #000; position: relative; }
+    video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .status { min-height: 42px; padding: 12px 16px; color: #b8c2d1; background: #111827; font-size: 13px; overflow-wrap: anywhere; }
+    .status.error { color: #ff8b8b; }
+    .actions { display: flex; gap: 10px; padding: 12px 16px; background: #0d1420; }
+    button { border: 0; border-radius: 7px; padding: 10px 15px; color: #fff; background: #147fd1; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .hint { padding: 0 16px 16px; color: #8994a5; font-size: 12px; line-height: 1.5; background: #0d1420; }
+    .shaka-controls-container { z-index: 2; }
+  </style>
 </head>
 <body>
-    <div class="player-container"><div id="artplayer" class="artplayer-app" tabindex="0"></div></div>
-    <script>
+  <main class="player">
+    <header class="topbar">
+      <span class="brand">UNIVERSAL PLAYER</span>
+      <span class="tag">HLS · DASH · MEDIA</span>
+    </header>
+
+    <section class="video-wrap" id="video-wrap">
+      <video id="video" playsinline preload="metadata"></video>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite">Preparing player…</div>
+
+    <div class="actions">
+      <button id="retry" type="button">RETRY</button>
+    </div>
+    <div class="hint">
+      Supports HLS (.m3u8), DASH (.mpd), and browser-supported direct media files.
+      Playback depends on the browser, codec, server CORS policy, and stream access permissions.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const video = document.getElementById('video');
+      const statusBox = document.getElementById('status');
+      const retryButton = document.getElementById('retry');
+      let player = null;
+      let ui = null;
+      let currentUrl = '';
+
+      function setStatus(message, isError = false) {
+        statusBox.textContent = message;
+        statusBox.classList.toggle('error', isError);
+      }
+
+      function classifyUrl(url) {
+        let pathname = '';
+        try { pathname = new URL(url).pathname.toLowerCase(); } catch (_) {}
+        if (/\.m3u8$/.test(pathname)) return 'hls';
+        if (/\.mpd$/.test(pathname)) return 'dash';
+        return 'direct';
+      }
+
+      function getVideoUrl() {
         const params = new URLSearchParams(window.location.search);
-        const videoUrl = (params.get('videoUrl') || params.get('url') || '').trim();
-        const playerEl = document.getElementById('artplayer');
+        return (params.get('videoUrl') || '').trim();
+      }
 
-        if (!videoUrl) {
-            document.body.innerHTML = '<h3 style="color:#fff;font-family:sans-serif;text-align:center">Video URL မတွေ့ရှိပါ။ URL parameter တွင် ?videoUrl= ထည့်သွင်းပေးပါ။</h3>';
-        } else {
-            const path = new URL(videoUrl, window.location.href).pathname.toLowerCase();
-            const streamType = path.endsWith('.flv') ? 'flv' : 'm3u8';
-            const errorBox = document.createElement('div');
-            errorBox.className = 'player-error';
-            errorBox.textContent = 'Stream ဖွင့်မရပါ။ URL, CORS သို့မဟုတ် HTTPS ကို စစ်ဆေးပါ။';
-            playerEl.appendChild(errorBox);
-
-            const art = new Artplayer({
-                container: playerEl,
-                url: videoUrl,
-                type: streamType,
-                isLive: true,
-                autoplay: true,
-                muted: true,
-                playsInline: true,
-                hotkey: true,
-                fullscreen: true,
-                fullscreenWeb: true,
-                customType: {
-                    m3u8(video, url, player) {
-                        if (window.Hls && Hls.isSupported()) {
-                            if (player.hls) player.hls.destroy();
-                            const hls = new Hls({
-                                enableWorker: true,
-                                lowLatencyMode: false,
-                                backBufferLength: 30,
-                                maxBufferLength: 20,
-                                liveSyncDurationCount: 3,
-                            });
-                            hls.loadSource(url);
-                            hls.attachMedia(video);
-                            player.hls = hls;
-                            let recoveries = 0;
-                            hls.on(Hls.Events.ERROR, (_event, data) => {
-                                if (!data.fatal) return;
-                                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveries++ < 3) {
-                                    hls.startLoad();
-                                } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ < 3) {
-                                    hls.recoverMediaError();
-                                } else {
-                                    errorBox.style.display = 'block';
-                                }
-                            });
-                            player.on('destroy', () => hls.destroy());
-                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                            video.src = url;
-                            video.addEventListener('error', () => { errorBox.style.display = 'block'; }, { once: true });
-                        } else {
-                            errorBox.textContent = 'ဒီ browser မှာ HLS stream ဖွင့်ရန် မထောက်ပံ့ပါ။';
-                            errorBox.style.display = 'block';
-                        }
-                    },
-                    flv(video, url, player) {
-                        if (window.flvjs && flvjs.isSupported()) {
-                            if (player.flv) player.flv.destroy();
-                            const flvPlayer = flvjs.createPlayer(
-                                { type: 'flv', url, isLive: true },
-                                { enableStashBuffer: true, stashInitialSize: 128 }
-                            );
-                            flvPlayer.attachMediaElement(video);
-                            flvPlayer.load();
-                            player.flv = flvPlayer;
-                            flvPlayer.on(flvjs.Events.ERROR, () => { errorBox.style.display = 'block'; });
-                            player.on('destroy', () => flvPlayer.destroy());
-                        } else {
-                            errorBox.textContent = 'ဒီ browser/device မှာ FLV playback မထောက်ပံ့ပါ။ HLS (.m3u8) URL သုံးပါ။';
-                            errorBox.style.display = 'block';
-                        }
-                    }
-                }
-            });
-
-            const overlays = document.createElement('div');
-            overlays.className = 'video-overlays';
-            overlays.innerHTML =
-                '<div class="player-logo">BFA STREAM TV</div>' +
-                '<a class="apk-download-button" href="https://apk-downloader-theta.vercel.app/" target="_blank" rel="noopener noreferrer">⬇ APK DOWNLOAD</a>' +
-                '<div class="marquee-box"><div class="marquee-text">Burmar Future Ai Apk Creation</div></div>';
-            playerEl.appendChild(overlays);
-
-            art.on('ready', () => {
-                playerEl.focus();
-                art.play().catch(() => {});
-            });
-            art.on('video:playing', () => { errorBox.style.display = 'none'; });
-
-            document.addEventListener('keydown', (event) => {
-                if (event.target && event.target.closest && event.target.closest('a, button, input, select, textarea')) return;
-                switch (event.keyCode) {
-                    case 13:
-                    case 32:
-                        event.preventDefault(); art.toggle(); break;
-                    case 37:
-                        if (!art.isLive) art.seek = Math.max(0, art.currentTime - 10); break;
-                    case 39:
-                        if (!art.isLive) art.seek = Math.min(art.duration, art.currentTime + 10); break;
-                    case 38:
-                        art.volume = Math.min(1, art.volume + 0.1); break;
-                    case 40:
-                        art.volume = Math.max(0, art.volume - 0.1); break;
-                }
-            });
+      async function disposePlayer() {
+        if (ui) {
+          try { ui.destroy(); } catch (_) {}
+          ui = null;
         }
-    </script>
+        if (player) {
+          try { await player.destroy(); } catch (_) {}
+          player = null;
+        }
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+
+      async function waitForMetadata() {
+        if (video.readyState >= HTMLMediaElement.HAVE_METADATA) return;
+        await new Promise((resolve, reject) => {
+          const onLoaded = () => { cleanup(); resolve(); };
+          const onError = () => {
+            cleanup();
+            reject(new Error('The browser could not load this media file. Check the URL and codec.'));
+          };
+          const cleanup = () => {
+            video.removeEventListener('loadedmetadata', onLoaded);
+            video.removeEventListener('error', onError);
+          };
+          video.addEventListener('loadedmetadata', onLoaded, { once: true });
+          video.addEventListener('error', onError, { once: true });
+        });
+      }
+
+      async function initialize() {
+        const url = getVideoUrl();
+        await disposePlayer();
+
+        if (!url) {
+          setStatus('Video URL is missing. Add ?videoUrl=YOUR_ENCODED_VIDEO_URL', true);
+          return;
+        }
+
+        let parsed;
+        try {
+          parsed = new URL(url);
+          if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            throw new Error('Only HTTP and HTTPS media URLs are supported.');
+          }
+        } catch (error) {
+          setStatus(error.message || 'Invalid video URL.', true);
+          return;
+        }
+
+        currentUrl = url;
+        const kind = classifyUrl(url);
+        setStatus('Loading ' + kind.toUpperCase() + ' stream…');
+
+        try {
+          if (kind === 'hls' || kind === 'dash') {
+            if (!window.shaka || !shaka.Player.isBrowserSupported()) {
+              throw new Error('Shaka Player is unavailable or this browser is unsupported.');
+            }
+
+            shaka.polyfill.installAll();
+            player = new shaka.Player();
+            await player.attach(video);
+
+            player.addEventListener('error', event => {
+              const detail = event.detail || {};
+              const message = detail.message || ('Shaka error code ' + (detail.code || 'unknown'));
+              setStatus('Playback error: ' + message, true);
+            });
+
+            player.addEventListener('buffering', event => {
+              if (event.buffering) setStatus('Buffering…');
+              else setStatus('Stream ready. Press Play.');
+            });
+
+            ui = new shaka.ui.Overlay(player, document.getElementById('video-wrap'), video);
+            ui.configure({
+              controlPanelElements: [
+                'play_pause', 'time_and_duration', 'spacer',
+                'mute', 'volume', 'fullscreen', 'overflow_menu'
+              ],
+              overflowMenuButtons: ['quality', 'language', 'picture_in_picture']
+            });
+
+            await player.load(url);
+          } else {
+            video.src = url;
+            video.load();
+            await waitForMetadata();
+          }
+
+          setStatus('Media loaded. Press Play.');
+        } catch (error) {
+          console.error(error);
+          setStatus('Unable to play: ' + (error.message || 'Check URL, CORS, format or codec.'), true);
+        }
+      }
+
+      retryButton.addEventListener('click', initialize);
+      video.addEventListener('error', () => {
+        if (!statusBox.classList.contains('error')) {
+          setStatus('Media playback failed. Check the URL, server access and codec.', true);
+        }
+      });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initialize();
+      });
+    })();
+  </script>
 </body>
 </html>
