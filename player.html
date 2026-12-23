@@ -1,196 +1,201 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="my">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080b12">
-  <title>Universal Player</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Clappr Player for Android TV</title>
 
-  <!-- Shaka Player UI: HLS, DASH and native media playback controls -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.16.12/controls.min.css">
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.16.12/shaka-player.ui.js"></script>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; background: #080b12; color: #fff; font-family: Arial, sans-serif; }
-    body { padding: 0 0 env(safe-area-inset-bottom); }
-    .player { width: 100%; max-width: 1200px; margin: 0 auto; background: #000; }
-    .topbar { min-height: 52px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #111827; }
-    .brand { color: #45adff; font-weight: 800; letter-spacing: .5px; }
-    .tag { color: #aab4c5; font-size: 11px; }
-    .video-wrap { width: 100%; aspect-ratio: 16 / 9; background: #000; position: relative; }
-    video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
-    .status { min-height: 42px; padding: 12px 16px; color: #b8c2d1; background: #111827; font-size: 13px; overflow-wrap: anywhere; }
-    .status.error { color: #ff8b8b; }
-    .actions { display: flex; gap: 10px; padding: 12px 16px; background: #0d1420; }
-    button { border: 0; border-radius: 7px; padding: 10px 15px; color: #fff; background: #147fd1; font-weight: 700; cursor: pointer; }
-    button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .hint { padding: 0 16px 16px; color: #8994a5; font-size: 12px; line-height: 1.5; background: #0d1420; }
-    .shaka-controls-container { z-index: 2; }
-  </style>
+        .player-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: #000;
+        }
+
+        #player,
+        [data-player],
+        .container[data-container],
+        video {
+            width: 100vw !important;
+            height: 100vh !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            object-fit: contain !important;
+        }
+
+        /* Download button */
+        .download-button {
+            position: absolute;
+            top: 42px;
+            right: 12px;
+            z-index: 30;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 15px;
+            border: 1px solid rgba(255,255,255,.25);
+            border-radius: 7px;
+            background: #0878d1;
+            color: #fff;
+            font: 700 13px sans-serif;
+            text-decoration: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+
+        .download-button:hover,
+        .download-button:focus {
+            background: #0b98ff;
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        /* Marquee Box Overlay (အပေါ်ဆုံး) */
+        .marquee-box {
+            position: absolute;
+            top: 0px;
+            left: 0;
+            width: 100%;
+            z-index: 20;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 4px 0;
+            pointer-events: none;
+        }
+
+        .marquee-text {
+            display: inline-block;
+            white-space: nowrap;
+            color: #00ffcc;
+            font-family: sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            will-change: transform;
+            animation: marquee-bounce 12s linear infinite alternate;
+        }
+
+        @keyframes marquee-bounce {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+    </style>
+
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
 </head>
 <body>
-  <main class="player">
-    <header class="topbar">
-      <span class="brand">UNIVERSAL PLAYER</span>
-      <span class="tag">HLS · DASH · MEDIA</span>
-    </header>
 
-    <section class="video-wrap" id="video-wrap">
-      <video id="video" playsinline preload="metadata"></video>
-    </section>
+    <div class="player-container">
+        <div class="marquee-box">
+            <div class="marquee-text">Burmar Future Ai Stream</div>
+        </div>
 
-    <div id="status" class="status" role="status" aria-live="polite">Preparing player…</div>
+        <a class="download-button"
+           href="https://apk-downloader-theta.vercel.app/"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="Download app">
+            ⬇ Download
+        </a>
 
-    <div class="actions">
-      <button id="retry" type="button">RETRY</button>
+        <div id="player"></div>
     </div>
-    <div class="hint">
-      Supports HLS (.m3u8), DASH (.mpd), and browser-supported direct media files.
-      Playback depends on the browser, codec, server CORS policy, and stream access permissions.
-    </div>
-  </main>
 
-  <script>
-    (() => {
-      'use strict';
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        let rawVideoUrl = urlParams.get('videoUrl');
 
-      const video = document.getElementById('video');
-      const statusBox = document.getElementById('status');
-      const retryButton = document.getElementById('retry');
-      let player = null;
-      let ui = null;
-      let currentUrl = '';
-
-      function setStatus(message, isError = false) {
-        statusBox.textContent = message;
-        statusBox.classList.toggle('error', isError);
-      }
-
-      function classifyUrl(url) {
-        let pathname = '';
-        try { pathname = new URL(url).pathname.toLowerCase(); } catch (_) {}
-        if (/\.m3u8$/.test(pathname)) return 'hls';
-        if (/\.mpd$/.test(pathname)) return 'dash';
-        return 'direct';
-      }
-
-      function getVideoUrl() {
-        const params = new URLSearchParams(window.location.search);
-        return (params.get('videoUrl') || '').trim();
-      }
-
-      async function disposePlayer() {
-        if (ui) {
-          try { ui.destroy(); } catch (_) {}
-          ui = null;
-        }
-        if (player) {
-          try { await player.destroy(); } catch (_) {}
-          player = null;
-        }
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-      }
-
-      async function waitForMetadata() {
-        if (video.readyState >= HTMLMediaElement.HAVE_METADATA) return;
-        await new Promise((resolve, reject) => {
-          const onLoaded = () => { cleanup(); resolve(); };
-          const onError = () => {
-            cleanup();
-            reject(new Error('The browser could not load this media file. Check the URL and codec.'));
-          };
-          const cleanup = () => {
-            video.removeEventListener('loadedmetadata', onLoaded);
-            video.removeEventListener('error', onError);
-          };
-          video.addEventListener('loadedmetadata', onLoaded, { once: true });
-          video.addEventListener('error', onError, { once: true });
-        });
-      }
-
-      async function initialize() {
-        const url = getVideoUrl();
-        await disposePlayer();
-
-        if (!url) {
-          setStatus('Video URL is missing. Add ?videoUrl=YOUR_ENCODED_VIDEO_URL', true);
-          return;
-        }
-
-        let parsed;
-        try {
-          parsed = new URL(url);
-          if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-            throw new Error('Only HTTP and HTTPS media URLs are supported.');
-          }
-        } catch (error) {
-          setStatus(error.message || 'Invalid video URL.', true);
-          return;
-        }
-
-        currentUrl = url;
-        const kind = classifyUrl(url);
-        setStatus('Loading ' + kind.toUpperCase() + ' stream…');
-
-        try {
-          if (kind === 'hls' || kind === 'dash') {
-            if (!window.shaka || !shaka.Player.isBrowserSupported()) {
-              throw new Error('Shaka Player is unavailable or this browser is unsupported.');
-            }
-
-            shaka.polyfill.installAll();
-            player = new shaka.Player();
-            await player.attach(video);
-
-            player.addEventListener('error', event => {
-              const detail = event.detail || {};
-              const message = detail.message || ('Shaka error code ' + (detail.code || 'unknown'));
-              setStatus('Playback error: ' + message, true);
+        if (!rawVideoUrl) {
+            document.body.innerHTML = '<h3 style="color: #fff; font-family: sans-serif; text-align: center;">Video URL မတွေ့ရှိပါ။</h3>';
+        } else {
+            let videoUrl = decodeURIComponent(rawVideoUrl).split('|')[0].trim();
+            // Clappr Player Config
+            const player = new Clappr.Player({
+                source: videoUrl,
+                parentId: "#player",
+                width: '100%',
+                height: '100%',
+                autoPlay: true,
+                mute: false, // အသံတန်းထွက်စေရန် false ထားပါသည်
+                playback: {
+                    playInline: true,
+                    recycleVideo: true
+                }
             });
 
-            player.addEventListener('buffering', event => {
-              if (event.buffering) setStatus('Buffering…');
-              else setStatus('Stream ready. Press Play.');
+            player.on(Clappr.Events.PLAYER_READY, function() {
+                const videoElement = player.core.activeContainer.el.querySelector('video');
+                if (videoElement) {
+                    videoElement.setAttribute('playsinline', 'true');
+                    videoElement.setAttribute('webkit-playsinline', 'true');
+                    videoElement.style.backgroundColor = 'transparent';
+                    videoElement.muted = false; // Video tag ၏ muted ကိုပါ false လုပ်ခြင်း
+                }
+
+                // Autoplay ပွင့်အောင် တိုက်ရိုက် ခေါ်ယူခြင်း
+                try {
+                    player.setVolume(100);
+                    player.unmute();
+                    player.play();
+                } catch (e) {
+                    console.log("Autoplay error:", e);
+                }
             });
 
-            ui = new shaka.ui.Overlay(player, document.getElementById('video-wrap'), video);
-            ui.configure({
-              controlPanelElements: [
-                'play_pause', 'time_and_duration', 'spacer',
-                'mute', 'volume', 'fullscreen', 'overflow_menu'
-              ],
-              overflowMenuButtons: ['quality', 'language', 'picture_in_picture']
+            // Browser/WebView Autoplay Policy ကြောင့် အသံပိတ်သွားပါက Remote ခလုတ် ၁ ချက်နှိပ်လိုက်သည်နှင့် အသံတန်းပွင့်စေရန်
+            const unlockAudio = () => {
+                if (player) {
+                    player.unmute();
+                    player.setVolume(100);
+                    const videoElement = player.core.activeContainer.el.querySelector('video');
+                    if (videoElement) videoElement.muted = false;
+                }
+                document.removeEventListener('keydown', unlockAudio);
+            };
+            document.addEventListener('keydown', unlockAudio);
+
+            // Remote Controller Key Mapping
+            document.addEventListener('keydown', (e) => {
+                // Let the Download link receive Enter/OK from a TV remote.
+                if (e.target.closest && e.target.closest('.download-button')) return;
+
+                switch (e.keyCode) {
+                    case 13:
+                    case 32:
+                        if (player.isPlaying()) {
+                            player.pause();
+                        } else {
+                            player.play();
+                        }
+                        break;
+                    case 37:
+                        player.seek(Math.max(0, player.getCurrentTime() - 10));
+                        break;
+                    case 39:
+                        player.seek(Math.min(player.getDuration(), player.getCurrentTime() + 10));
+                        break;
+                    case 38:
+                        player.setVolume(Math.min(100, player.getVolume() + 10));
+                        break;
+                    case 40:
+                        player.setVolume(Math.max(0, player.getVolume() - 10));
+                        break;
+                }
             });
-
-            await player.load(url);
-          } else {
-            video.src = url;
-            video.load();
-            await waitForMetadata();
-          }
-
-          setStatus('Media loaded. Press Play.');
-        } catch (error) {
-          console.error(error);
-          setStatus('Unable to play: ' + (error.message || 'Check URL, CORS, format or codec.'), true);
         }
-      }
-
-      retryButton.addEventListener('click', initialize);
-      video.addEventListener('error', () => {
-        if (!statusBox.classList.contains('error')) {
-          setStatus('Media playback failed. Check the URL, server access and codec.', true);
-        }
-      });
-
-      window.addEventListener('DOMContentLoaded', () => {
-        initialize();
-      });
-    })();
-  </script>
+    </script>
 </body>
 </html>
